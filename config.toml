@@ -1,0 +1,43 @@
+# BBL alert bot settings. Safe to commit: no secrets go in this file.
+# Secrets come from environment variables only:
+#   SPORTMONKS_TOKEN  (live feed)      ODDS_API_KEY  (optional odds feed)
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  (alerts to your phone)
+
+[history]
+# Only use matches on or after this date. Leave out to use every BBL match.
+# since = "2020-12-01"
+min_samples = 40        # past innings needed before a pattern is trusted
+
+[alerts]
+wickets = true          # alert on every wicket
+innings_end = true      # innings break and result
+win_swing = 0.15        # alert when the batting side's win chance moves 15 points
+swing_gap_balls = 6     # at most one swing alert per over
+strong_signal = 0.75    # pattern alert when a line is 75%+ likely one way
+max_widen = 3           # skip patterns that needed a very wide history search
+min_samples = 40
+
+[markets]
+# Lines to check when no odds feed is on. Change them to the bookmaker's lines.
+total_lines = [160.5, 170.5]
+first_wicket_lines = [20.5, 30.5]
+first_six_lines = [45.5]
+sixes_lines = [6.5]
+fours_lines = []
+
+[value]
+min_edge = 0.05         # our chance x decimal odds must beat 1.05
+min_samples = 60
+
+[odds]
+provider = "none"       # "none" or "the-odds-api" (needs ODDS_API_KEY, match winner only)
+# regions = "au"
+# refresh_seconds = 300
+
+[live]
+league_id = 5           # Big Bash League on Sportmonks (checked 22 Dec 2026)
+log = "alerts.log"
+
+[telegram]
+enabled = true          # sends only when TELEGRAM_BOT_TOKEN is set
+# Your chat id comes from the TELEGRAM_CHAT_ID secret, not this file.

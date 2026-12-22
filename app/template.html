@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BBL live</title>
+<meta name="claude:search" content="A personal Big Bash League cricket app for following a live match. Type in the score and overs to see the batting side's win chance, where the innings total, first-wicket runs, runs in overs 1 to 6 and sixes are heading, and whether a bookmaker's price beats those chances. A button starts the match watcher that sends Telegram alerts. Dark pitch-green scoreboard look, like a cricket win predictor or odds checker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c2a1e;--deep:#081d14;--pitch:#123d2b;--line:#2a5a45;--ink:#f3f7f2;--mute:#a9c3b6;--pink:#ff3d8b;--lime:#c8f05a;--warn:#ffb4a8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:30px;margin-bottom:6px}
+p{margin:0}
+a{color:var(--lime)}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:radial-gradient(120% 90% at 50% -10%,#1f6a49 0,var(--bg) 60%);border-bottom:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.sub{color:var(--mute);font-size:14px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;background:var(--pitch);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;min-height:48px;font:600 18px Inter,sans-serif;color:var(--ink);background:var(--pitch);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.hide{display:none}
+.read{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.score{font-family:"Barlow Condensed",sans-serif;font-size:clamp(40px,9vw,72px);font-weight:700;line-height:1}
+.chase{color:var(--mute);font-size:16px}
+.pct{font-family:"Barlow Condensed",sans-serif;font-size:clamp(56px,14vw,112px);font-weight:700;line-height:.9;color:var(--lime)}
+.bar{height:14px;border-radius:7px;background:#25493a;overflow:hidden;display:flex}
+.bar i{display:block;background:var(--lime)}
+.bar b{display:block;background:var(--pink)}
+.legend{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.watch{background:var(--bg);padding-top:8px}
+.watch .wrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;max-width:560px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:16px;background:var(--lime);color:var(--deep);font:700 28px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.02em}
+.btn:active{transform:translateY(1px)}
+.lead{color:var(--mute);font-size:15px}
+details{width:100%;text-align:left;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:0 16px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--ink)}
+details[open]{padding-bottom:14px}
+details p{font-size:15px;color:var(--mute);margin-top:8px}
+.steps{margin:0;padding-left:20px;font-size:15px}
+.steps li{margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font:600 17px Inter,sans-serif}
+.mid{font-family:"Barlow Condensed",sans-serif;font-size:42px;font-weight:700;line-height:1}
+.range{position:relative;height:10px;border-radius:5px;background:#25493a}
+.range span{position:absolute;top:0;bottom:0;background:#4f8f70;border-radius:5px}
+.range em{position:absolute;top:-4px;width:3px;height:18px;background:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.verdict{font-weight:600;padding:10px 12px;border-radius:10px;background:var(--pitch)}
+.verdict.good{background:var(--lime);color:var(--deep)}
+.off{color:var(--mute);font-size:15px}
+.rows{display:grid;gap:6px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px}
+.row .t{height:12px;border-radius:6px;background:var(--lime)}
+.row .n{text-align:right;font-variant-numeric:tabular-nums}
+.hist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+<div class="wrap">
+<div class="head">
+<div><h1>BBL live</h1><p class="sub">Type the score from the TV. Chances come from every BBL match since 2011.</p></div>
+<p class="sub" id="built"></p>
+</div>
+<div class="board">
+<div>
+<div class="seg" role="group" aria-label="Innings">
+<button type="button" id="inn1" aria-pressed="true">1st innings</button>
+<button type="button" id="inn2" aria-pressed="false">Chasing</button>
+</div>
+<div class="fields">
+<div><label for="runs">Runs</label><input id="runs" type="number" inputmode="numeric" min="0" value="62"></div>
+<div><label for="wkts">Wickets down</label><input id="wkts" type="number" inputmode="numeric" min="0" max="10" value="1"></div>
+<div><label for="overs">Overs (e.g. 7.2)</label><input id="overs" type="text" inputmode="decimal" value="7.2"></div>
+<div id="tgtBox" class="hide"><label for="target">Target</label><input id="target" type="number" inputmode="numeric" min="1" value="171"></div>
+<div id="sixBox"><label for="sixes">Sixes so far</label><input id="sixes" type="number" inputmode="numeric" min="0" value="2"></div>
+<div><label for="first6">Runs after 6 overs</label><input id="first6" type="number" inputmode="numeric" min="0" value="54"></div>
+</div>
+<p class="note" style="margin-top:10px">Example score shown. Runs after 6 overs only matters once 6 overs are done.</p>
+</div>
+<div class="read" aria-live="polite">
+<div class="score" id="scoreTxt"></div>
+<div class="chase" id="chaseTxt"></div>
+<div><div class="pct" id="pct"></div><div class="sub">batting side's chance to win</div></div>
+<div class="bar" aria-hidden="true"><i id="barA"></i><b id="barB"></b></div>
+<div class="legend"><span>Batting</span><span>Bowling</span></div>
+<div class="two" style="margin-top:6px">
+<div><label for="oddsBat">Bookie odds, batting side</label><input id="oddsBat" type="text" inputmode="decimal" placeholder="e.g. 2.10"></div>
+<div><label for="oddsBowl">Bookie odds, bowling side</label><input id="oddsBowl" type="text" inputmode="decimal" placeholder="e.g. 1.75"></div>
+</div>
+<div class="verdict" id="winVerdict">Add the decimal odds to check for value.</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band watch">
+<div class="wrap">
+<a class="btn" href="https://github.com/saverooau/bbl-alert-bot/actions/workflows/watch.yml">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+Watch a match</a>
+<p class="lead">Alerts and a live scoreboard go to your Telegram. Once the repo is public it starts by itself for every game, so this button is for when you want it right now.</p>
+<details>
+<summary>How it works</summary>
+<ol class="steps">
+<li>Tap Watch a match while a BBL game is on.</li>
+<li>GitHub opens. Tap <strong>Run workflow</strong>, then the green <strong>Run workflow</strong> button.</li>
+<li>Within a minute, Telegram shows the score and your chances, updating as the game goes.</li>
+</ol>
+<p>It stops 45 minutes after the game ends, or after 5.5 hours. To stop it sooner, open <a href="https://github.com/saverooau/bbl-alert-bot/actions">your recent runs</a> and tap Cancel.</p>
+</details>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Where the markets are heading</h2>
+<p class="sub">From the score above. Add a bookie's line and odds to see if the price beats history.</p>
+<div class="cards" id="cards"></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--deep)">
+<div class="wrap">
+<h2>First-wicket runs, last four seasons</h2>
+<p class="sub" id="histSub"></p>
+<div class="hist">
+<div><h3 style="font:600 17px Inter,sans-serif;margin:12px 0 0">By team (median)</h3><div class="rows" id="byTeam"></div></div>
+<div><h3 style="font:600 17px Inter,sans-serif;margin:12px 0 0">By ground (median, 10+ innings)</h3><div class="rows" id="byVenue"></div></div>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>Alerts and chances only: nothing here places or cashes out a bet. Online in-play betting isn't allowed in Australia. Chances come from past BBL innings in a similar spot; they don't know the line-ups, pitch, weather or toss, which bookmakers do. Each number shows how many past innings it rests on.</p>
+</div>
+</footer>
+
+<script id="model" type="application/json">__MODEL__</script>
+<script>
+{
+const M = JSON.parse(document.getElementById('model').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let inn = 1;
+
+const MARKETS = [
+  {key: 'total', name: 'Innings total', inns: [1], line: 165.5},
+  {key: 'first_wicket', name: 'First-wicket runs', inns: [1, 2], line: 20.5},
+  {key: 'first_six', name: 'Runs in overs 1-6', inns: [1, 2], line: 45.5},
+  {key: 'sixes', name: 'Sixes in the innings', inns: [1], line: 6.5},
+];
+
+const num = (id, d = 0) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
+const oddsOf = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return v > 1 ? v : null; };
+function ballsFrom(text) {
+  const o = parseFloat(String(text).replace(',', '.')) || 0;
+  const whole = Math.floor(o);
+  return Math.min(120, whole * 6 + Math.min(5, Math.round((o - whole) * 10)));
+}
+const pct = p => p == null ? '?' : Math.round(p * 100) + '%';
+const sig = z => 1 / (1 + Math.exp(-z));
+
+function state() {
+  const balls = ballsFrom($('overs').value);
+  return {inn, balls, runs: num('runs'), wkts: Math.min(10, num('wkts')), target: num('target', 1),
+          sixes: num('sixes'), first6: num('first6')};
+}
+
+function winChance(s) {
+  if (s.inn === 2) {
+    const need = s.target - s.runs;
+    if (need <= 0) return {p: 1, n: 0};
+    if (s.balls >= 120 || s.wkts >= 10) return {p: 0, n: 0};
+  } else if (s.wkts >= 10) return null;
+  const over = Math.min(19, Math.floor(s.balls / 6));
+  const w = M.win[String(s.inn)][over];
+  if (!w) return null;
+  const x0 = s.inn === 2 ? s.target - s.runs : s.runs;
+  const x = [1, x0 / 50, s.wkts / 5, (s.balls - over * 6) / 6];
+  return {p: sig(w[0] * x[0] + w[1] * x[1] + w[2] * x[2] + w[3] * x[3]), n: w[4]};
+}
+
+// fraction of past innings whose "runs still to come" was above r
+function pAbove(q, r) {
+  const Q = M.quantiles;
+  if (r < q[0]) return 1;
+  if (r >= q[q.length - 1]) return 0;
+  for (let i = 1; i < q.length; i++) {
+    if (r < q[i]) {
+      const f = q[i] === q[i - 1] ? 1 : (r - q[i - 1]) / (q[i] - q[i - 1]);
+      return 1 - (Q[i - 1] + f * (Q[i] - Q[i - 1]));
+    }
+  }
+  return 0;
+}
+
+function projection(s, m) {
+  if (!m.inns.includes(s.inn)) return {off: s.inn === 2 ? 'Not used in a chase.' : ''};
+  if (s.wkts >= 10 || s.balls >= 120) return {off: 'The innings is over.'};
+  let now = s.runs;
+  if (m.key === 'first_six') {
+    if (s.balls >= 36) return {settled: s.first6};
+  }
+  if (m.key === 'first_wicket' && s.wkts > 0) return {off: 'Settled: the first wicket has fallen.'};
+  if (m.key === 'sixes') now = s.sixes;
+  const over = Math.min(19, Math.floor(s.balls / 6));
+  const row = ((M.proj[m.key] || {})[String(s.inn)] || {})[String(over)] || {};
+  const cell = row[String(m.key === 'first_wicket' ? 0 : s.wkts)];
+  if (!cell) return {off: 'Too few past innings in this spot.'};
+  return {now, q: cell.q, n: cell.n};
+}
+
+function render() {
+  const s = state();
+  $('inn1').setAttribute('aria-pressed', inn === 1);
+  $('inn2').setAttribute('aria-pressed', inn === 2);
+  $('tgtBox').classList.toggle('hide', inn !== 2);
+  $('sixBox').classList.toggle('hide', inn !== 1);
+  $('scoreTxt').textContent = `${s.runs}/${s.wkts}  (${Math.floor(s.balls / 6)}.${s.balls % 6} ov)`;
+  if (inn === 2) {
+    const need = s.target - s.runs, left = 120 - s.balls;
+    $('chaseTxt').textContent = need > 0 ? `Needs ${need} off ${left} balls, ${left ? (need * 6 / left).toFixed(1) : '-'} an over` : 'Target reached';
+  } else $('chaseTxt').textContent = 'Batting first';
+  const w = winChance(s);
+  $('pct').textContent = w ? pct(w.p) : '?';
+  $('barA').style.width = w ? (w.p * 100) + '%' : '50%';
+  $('barB').style.width = w ? ((1 - w.p) * 100) + '%' : '50%';
+  const ob = oddsOf('oddsBat'), ow = oddsOf('oddsBowl');
+  const v = $('winVerdict');
+  if (w && (ob || ow)) {
+    const opts = [];
+    if (ob) opts.push(['batting side', w.p, ob]);
+    if (ow) opts.push(['bowling side', 1 - w.p, ow]);
+    const best = opts.map(([who, p, o]) => [who, p, o, p * o - 1]).sort((a, b) => b[3] - a[3])[0];
+    v.className = 'verdict' + (best[3] > 0.05 ? ' good' : '');
+    v.textContent = best[3] > 0.05
+      ? `Value on the ${best[0]}: our ${pct(best[1])} vs the price's ${pct(1 / best[2])}, edge ${Math.round(best[3] * 100)}% (model from ${w.n} past innings).`
+      : `No value: the price matches or beats our chance (best edge ${Math.round(best[3] * 100)}%).`;
+  } else {
+    v.className = 'verdict';
+    v.textContent = w ? `Add the decimal odds to check for value. Model fitted on ${w.n} past innings at this stage.` : 'Add a score to see the chance.';
+  }
+  renderCards(s);
+  save();
+}
+
+function renderCards(s) {
+  $('cards').innerHTML = MARKETS.map(m => {
+    const r = projection(s, m);
+    const id = m.key;
+    let body;
+    if (r.settled != null) body = `<p class="off">Settled at ${esc(r.settled)}.</p>`;
+    else if (r.off != null) body = `<p class="off">${esc(r.off || 'Only for the first innings.')}</p>`;
+    else {
+      const lo = r.now + r.q[2], hi = r.now + r.q[18], mid = r.now + r.q[10];
+      const a = r.now + r.q[5], b = r.now + r.q[15];
+      const span = Math.max(1, hi - lo), pos = x => Math.max(0, Math.min(100, (x - lo) / span * 100));
+      body = `<div><span class="mid">${Math.round(mid)}</span> <span class="sub">middle guess, half land ${Math.round(a)}-${Math.round(b)}</span></div>
+        <div class="range" aria-hidden="true"><span style="left:${pos(a)}%;width:${pos(b) - pos(a)}%"></span><em data-line="${id}"></em></div>
+        <p class="note">${esc(r.n)} past innings at this stage with the same wickets.</p>`;
+    }
+    return `<div class="card" data-m="${id}"><h3>${esc(m.name)}</h3>${body}
+      <div class="two"><div><label for="line_${id}">Bookie line</label><input id="line_${id}" type="text" inputmode="decimal" value="${esc(lineVals[id] ?? m.line)}"></div>
+      <div><label for="odds_${id}">Over odds / under odds</label><input id="odds_${id}" type="text" inputmode="decimal" placeholder="1.90 / 1.90" value="${esc(oddVals[id] ?? '')}"></div></div>
+      <div class="verdict" id="v_${id}"></div></div>`;
+  }).join('');
+  MARKETS.forEach(m => updateCard(s, m));
+}
+
+const lineVals = {}, oddVals = {};
+function updateCard(s, m) {
+  const r = projection(s, m);
+  const id = m.key;
+  const line = parseFloat(String(lineVals[id] ?? m.line).replace(',', '.'));
+  const v = $('v_' + id);
+  if (!v) return;
+  if (r.q == null || !Number.isFinite(line)) {
+    v.className = 'verdict';
+    v.textContent = r.settled != null ? (r.settled > line ? 'Over won.' : 'Under won.') : 'No chance to show here.';
+    return;
+  }
+  const lo = r.now + r.q[2], hi = r.now + r.q[18];
+  const mark = document.querySelector(`[data-line="${id}"]`);
+  if (mark) mark.style.left = Math.max(0, Math.min(100, (line - lo) / Math.max(1, hi - lo) * 100)) + '%';
+  const pOver = pAbove(r.q, line - r.now);
+  const parts = String(oddVals[id] ?? '').split(/[\/\s]+/).map(x => parseFloat(x.replace(',', '.'))).filter(x => x > 1);
+  let text = `Over ${line}: ${pct(pOver)}. Under: ${pct(1 - pOver)}.`;
+  let good = false;
+  if (parts.length) {
+    const eo = parts[0] ? pOver * parts[0] - 1 : -1, eu = parts[1] ? (1 - pOver) * parts[1] - 1 : -1;
+    const [side, e] = eo >= eu ? ['over', eo] : ['under', eu];
+    good = e > 0.05;
+    text += good ? ` Value on the ${side}, edge ${Math.round(e * 100)}%.` : ' No value at these odds.';
+  }
+  v.className = 'verdict' + (good ? ' good' : '');
+  v.textContent = text;
+}
+
+function rows(el, data, max) {
+  const top = Math.max(...data.map(d => d[1]));
+  $(el).innerHTML = data.slice(0, max).map(d =>
+    `<div class="row"><span>${esc(d[0])}</span><span class="t" style="width:${(d[1] / top * 100).toFixed(1)}%"></span><span class="n">${esc(d[1])}</span></div>`).join('');
+}
+
+const KEY = 'bbl-live-v1';
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({inn, f: ['runs','wkts','overs','target','sixes','first6','oddsBat','oddsBowl'].map(i => $(i).value), lineVals, oddVals})); } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!d) return;
+    inn = d.inn === 2 ? 2 : 1;
+    ['runs','wkts','overs','target','sixes','first6','oddsBat','oddsBowl'].forEach((i, k) => { if (d.f && d.f[k] != null) $(i).value = d.f[k]; });
+    Object.assign(lineVals, d.lineVals || {}); Object.assign(oddVals, d.oddVals || {});
+  } catch (e) {}
+}
+
+$('inn1').addEventListener('click', () => { inn = 1; render(); });
+$('inn2').addEventListener('click', () => { inn = 2; render(); });
+['runs','wkts','overs','target','sixes','first6','oddsBat','oddsBowl'].forEach(i => $(i).addEventListener('input', render));
+$('cards').addEventListener('input', e => {
+  const t = e.target, [kind, ...rest] = t.id.split('_'), key = rest.join('_');
+  if (kind === 'line') lineVals[key] = t.value; else if (kind === 'odds') oddVals[key] = t.value; else return;
+  const m = MARKETS.find(x => x.key === key);
+  if (m) updateCard(state(), m);
+  save();
+});
+
+$('built').textContent = `History: ${M.matches} matches, ${M.built_from}`;
+$('histSub').textContent = `Seasons ${M.stats.seasons.join(', ')}. Lower means openers tend to fall early.`;
+rows('byTeam', M.stats.first_wicket_team, 8);
+rows('byVenue', M.stats.first_wicket_venue, 12);
+load();
+render();
+}
+</script>
+</body>
+</html>

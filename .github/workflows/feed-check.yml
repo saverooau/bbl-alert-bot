@@ -1,0 +1,18 @@
+# Checks that the Sportmonks feed answers and that the bot reads it.
+# Runs only when you press "Run workflow"; sends nothing to Telegram.
+name: Sportmonks feed check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m bbl_alert_bot download
+      - run: python3 -m bbl_alert_bot feed-check
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+      - run: python3 -m bbl_alert_bot timetable --to 2027-02-28
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}

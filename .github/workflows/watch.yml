@@ -1,0 +1,86 @@
+# Watch a match: follows live BBL games and sends Telegram alerts plus a
+# scoreboard message that updates itself.
+#
+# Two ways it starts:
+#  * From the BBL timetable: one start time per game below, 15 minutes before
+#    the first ball (times in UTC, taken from the Sportmonks fixture list in
+#    timetable.jsonl). A quick check then confirms the game is on today, so a
+#    moved or washed-out game doesn't start a watch. These scheduled runs only
+#    happen while the repo is public; in a private repo they are skipped and
+#    use no minutes.
+#  * By hand: press "Run workflow" (always watches, private or public).
+# The watcher stops 45 minutes after the last live game, or after 5.5 hours.
+# Needs repo secrets SPORTMONKS_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+name: Watch a match
+on:
+  workflow_dispatch:
+  schedule:
+    # timetable start
+    - cron: "0 8 23 12 *"   # 10th Match, Wed 23 Dec 07:15 PM Sydney
+    - cron: "0 8 24 12 *"   # 11th Match, Thu 24 Dec 07:15 PM Sydney
+    - cron: "50 6 26 12 *"   # 12th Match, Sat 26 Dec 06:05 PM Sydney
+    - cron: "0 10 26 12 *"   # 13th Match, Sat 26 Dec 09:15 PM Sydney
+    - cron: "0 8 27 12 *"   # 14th Match, Sun 27 Dec 07:15 PM Sydney
+    - cron: "0 8 28 12 *"   # 15th Match, Mon 28 Dec 07:15 PM Sydney
+    - cron: "0 8 29 12 *"   # 16th Match, Tue 29 Dec 07:15 PM Sydney
+    - cron: "0 8 30 12 *"   # 17th Match, Wed 30 Dec 07:15 PM Sydney
+    - cron: "0 8 31 12 *"   # 18th Match, Thu 31 Dec 07:15 PM Sydney
+    - cron: "45 4 1 1 *"   # 19th Match, Fri 01 Jan 04:00 PM Sydney
+    - cron: "0 8 1 1 *"   # 20th Match, Fri 01 Jan 07:15 PM Sydney
+    - cron: "0 8 2 1 *"   # 21st Match, Sat 02 Jan 07:15 PM Sydney
+    - cron: "0 8 3 1 *"   # 22nd Match, Sun 03 Jan 07:15 PM Sydney
+    - cron: "50 6 4 1 *"   # 23rd Match, Mon 04 Jan 06:05 PM Sydney
+    - cron: "0 10 4 1 *"   # 24th Match, Mon 04 Jan 09:15 PM Sydney
+    - cron: "0 8 5 1 *"   # 25th Match, Tue 05 Jan 07:15 PM Sydney
+    - cron: "0 8 6 1 *"   # 26th Match, Wed 06 Jan 07:15 PM Sydney
+    - cron: "0 8 7 1 *"   # 27th Match, Thu 07 Jan 07:15 PM Sydney
+    - cron: "0 8 8 1 *"   # 28th Match, Fri 08 Jan 07:15 PM Sydney
+    - cron: "0 8 9 1 *"   # 29th Match, Sat 09 Jan 07:15 PM Sydney
+    - cron: "55 2 10 1 *"   # 30th Match, Sun 10 Jan 02:10 PM Sydney
+    - cron: "0 8 10 1 *"   # 31st Match, Sun 10 Jan 07:15 PM Sydney
+    - cron: "0 8 11 1 *"   # 32nd Match, Mon 11 Jan 07:15 PM Sydney
+    - cron: "0 8 12 1 *"   # 33rd Match, Tue 12 Jan 07:15 PM Sydney
+    - cron: "0 8 13 1 *"   # 34th Match, Wed 13 Jan 07:15 PM Sydney
+    - cron: "0 8 14 1 *"   # 35th Match, Thu 14 Jan 07:15 PM Sydney
+    - cron: "0 8 15 1 *"   # 36th Match, Fri 15 Jan 07:15 PM Sydney
+    - cron: "45 4 16 1 *"   # 37th Match, Sat 16 Jan 04:00 PM Sydney
+    - cron: "0 8 16 1 *"   # 38th Match, Sat 16 Jan 07:15 PM Sydney
+    - cron: "25 2 17 1 *"   # 39th Match, Sun 17 Jan 01:40 PM Sydney
+    - cron: "0 9 17 1 *"   # 40th Match, Sun 17 Jan 08:15 PM Sydney
+    - cron: "15 8 19 1 *"   # Qualifier, Tue 19 Jan 07:30 PM Sydney
+    - cron: "15 8 20 1 *"   # Knockout, Wed 20 Jan 07:30 PM Sydney
+    - cron: "15 8 23 1 *"   # Challenger, Sat 23 Jan 07:30 PM Sydney
+    - cron: "15 8 26 1 *"   # Final, Tue 26 Jan 07:30 PM Sydney
+    # timetable end
+concurrency:
+  group: watch-a-match
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event_name == 'schedule' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      go: ${{ steps.next.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: next
+        run: |
+          if python3 -m bbl_alert_bot next-game --within 45; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "go=false" >> "$GITHUB_OUTPUT"; fi
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+  watch:
+    needs: check
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.check.outputs.go == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get BBL history (Cricsheet)
+        run: python3 -m bbl_alert_bot download
+      - name: Watch
+        run: python3 -m bbl_alert_bot watch --interval 30 --stop-after-idle 45 --max-minutes 330
+        env:
+          SPORTMONKS_TOKEN: ${{ secrets.SPORTMONKS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

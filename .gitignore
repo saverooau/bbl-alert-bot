@@ -1,0 +1,6 @@
+data/
+raw/
+alerts.log
+__pycache__/
+*.pyc
+.env

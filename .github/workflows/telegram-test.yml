@@ -1,0 +1,18 @@
+# Sends one test alert to your Telegram. Runs only when someone presses
+# "Run workflow" (no schedule), and stops after 5 minutes.
+# Needs the repo secret TELEGRAM_BOT_TOKEN. TELEGRAM_CHAT_ID (secret)
+# is optional: without it, the chat that last messaged
+# your bot is used.
+name: Telegram test alert
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m bbl_alert_bot test-alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
